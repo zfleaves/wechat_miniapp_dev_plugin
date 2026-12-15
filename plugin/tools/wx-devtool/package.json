@@ -1,0 +1,9 @@
+{
+  "name": "wx-devtool",
+  "version": "0.1.0",
+  "private": true,
+  "description": "微信开发者工具运行时调试执行引擎（MCP server + CLI）。首次运行会自动 npm install 依赖",
+  "dependencies": {
+    "miniprogram-automator": "^0.12.0"
+  }
+}

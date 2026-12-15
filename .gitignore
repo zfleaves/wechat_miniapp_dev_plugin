@@ -1,0 +1,8 @@
+# 依赖（首次调用自动安装，不入库）
+node_modules/
+
+# 运行时产物
+.wx-devtool/
+
+*.log
+.DS_Store

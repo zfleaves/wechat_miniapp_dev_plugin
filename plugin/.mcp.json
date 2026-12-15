@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "wx-devtool": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/tools/wx-devtool/scripts/server.js"],
+      "env": {}
+    }
+  }
+}
