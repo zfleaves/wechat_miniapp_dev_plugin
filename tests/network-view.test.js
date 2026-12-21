@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {createNetwork}=require('../plugin/tools/wx-devtool/extension/panel/network');
+let source=[{line:'1',method:'GET',url:'https://test.local/read?x=1',data:'x=1',status:200,body:'{"ok":true}',duration:'12ms'}];
+(async()=>{
+const view=createNetwork(()=>({networkRead:async()=>({project:'fixture',entries:source})}),async()=>true);
+let r=await view({op:'poll'});assert.equal(r.entries.length,1);const id=r.entries[0].id,initial=r.revision;
+r=await view({op:'poll'});assert.equal(r.entries.length,1);assert.equal(r.revision,initial);
+await view({op:'delete',key:id});assert.equal((await view({op:'poll'})).entries.length,0);
+source.push({line:'2',method:'POST',url:'https://test.local/write',data:'{}'});
+assert.equal((await view({op:'poll'})).entries.length,1);
+source[1].status=201;
+const updated=(await view({op:'poll'})).entries;
+assert.equal(updated.length,1);
+assert.equal(updated[0].status,201);
+await view({op:'clear'});assert.equal((await view({op:'poll'})).entries.length,0);
+source.push({...source[0],line:'3'});
+const later=await view({op:'poll'});
+assert.equal(later.entries.length,1);
+assert.notEqual(later.entries[0].id,id);
+console.log('network merge, delete, clear and later poll passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

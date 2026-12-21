@@ -36,7 +36,7 @@ wechat_miniapp_dev_plugin/
 
 | 内部改动 | 必须同步 |
 |---|---|
-| `.claude-plugin` / `.zcode-plugin` 的 `version` | 三份清单 + 根 README「当前版本」 |
+| `.claude-plugin` / `.zcode-plugin` 的 `version` | 三份清单 + 根 README「当前版本」+ 自市场清单（`.claude-plugin/marketplace.json` 的 `version`） |
 | 工具数量或清单 | 根 README 工具表 + plugin/README + skill 速查表 + `server.js` 的 TOOLS |
 | 平台能力变化 | 根 README 与 plugin/README 的状态段（✅ 实测 / ⏳ 待测） |
 | 能力模块增删 | `CHANGELOG.md` 条目（含实测证据，不写未验证结论） |
@@ -51,7 +51,9 @@ wechat_miniapp_dev_plugin/
 
 ## MUST：多 CLI 兼容边界
 
-- **插件仓库是纯插件**：不携带任何 `marketplace.json`；市场收录由 `plugin_market` 仓库负责。
+- **自市场清单随仓库走**：仓库根 `.claude-plugin/marketplace.json`（市场名 `wechat-miniapp-devkit-market`，条目 `source: "./plugin"`）是 GitHub 直装入口
+  （`claude plugin install wechat-miniapp-devkit --marketplace zfleaves/wechat_miniapp_dev_plugin`），**不要删**。
+- 产品化收录（团队 `gy-plugin-market`）另由 `plugin_market` 仓库负责，与自市场并存；两处版本号必须一致。
 - Claude Code 只认插件根 `skills/` 实体目录与 `.mcp.json`；ZCode 读 `.zcode-plugin/plugin.json`；
   CodeBuddy 读 `.codebuddy-plugin/plugin.json`；**Codex 无插件机制**，只读根 `AGENTS.md` + `~/.codex/config.toml`。
   改动任何一份清单，核对其它几份是否需要同步（尤其是工具/版本描述）。

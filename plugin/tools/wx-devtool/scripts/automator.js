@@ -33,4 +33,15 @@ function load() {
   return require(MOD_DIR);
 }
 
-module.exports = { TOOLS_DIR, installed, ensure, load };
+/** 借 automator 自带的 jimp 做图像处理（不新增第三方依赖）；装不上时给出清晰报错 */
+function loadJimp() {
+  const e = ensure();
+  if (!e.ok) throw new Error(e.error);
+  try {
+    return require(path.join(TOOLS_DIR, 'node_modules', 'jimp'));
+  } catch (err) {
+    throw new Error('jimp 不可用（随 miniprogram-automator 一起安装）：' + String((err && err.message) || err));
+  }
+}
+
+module.exports = { TOOLS_DIR, installed, ensure, load, loadJimp };

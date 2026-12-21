@@ -1,17 +1,99 @@
-// devtool.js — 微信开发者工具连接生命周期与逻辑层捕获
-//
-// 连接模型：
-//   launch：cli auto --project <root> --auto-port 9420（开发者工具打开项目并开自动化端口）
-//          → 轮询端口 → miniprogram-automator.connect(ws://127.0.0.1:9420)
-//   getConnection：缓存连接，先 ping（pageStack）再复用；断了自动重连一次
-// 捕获：console / wx.request 包装代码通过 evaluate 注入 AppService（__WX_CAP_V 幂等标记）
+// 共享服务内复用一个 Automator。绑定仅由显式 launch 触发。
 'use strict';
 const net = require('net');
 const platform = require('./platform');
 const automatorLib = require('./automator');
-
 const DEFAULT_PORT = 9420;
-let conn = null; // { miniProgram, port }
+let conn, connecting, failed, connections = 0, timeouts = 0;
+const stats = () => ({ connections, timeouts });
+const timeoutMs = 1500;
+
+async function deadline(task, ms, label, onTimeout) {
+  let timer;
+  try {
+    return await Promise.race([task, new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        timeouts++;
+        reject(new Error(label + ' 超时 ' + ms + 'ms'));
+        onTimeout();
+      }, ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+function drop(c) {
+  if (!c || c.closed) return;
+  c.closed = true;
+  if (conn === c) conn = null;
+  // SDK disconnect 会先清空 callbacks，先关闭 transport 才能让在途请求收到拒绝。
+  const mp = c.miniProgram;
+  const transport = mp.connection && mp.connection.transport;
+  Promise.resolve(transport ? transport.close() : mp.disconnect()).catch(() => {});
+}
+
+async function establish(port, project) {
+  const lib = automatorLib.load();
+  const options = { wsEndpoint: 'ws://127.0.0.1:' + port };
+  // 0.13 的 connect() 在 checkVersion 卡住时不会交还可关闭的句柄。
+  const launcher = lib.launcher && lib.launcher.connectTool ? lib.launcher : null;
+  const task = launcher ? launcher.connectTool(options) : lib.connect(options);
+  let expired = false;
+  const mp = await deadline(task.then(value => {
+    if (expired) drop({ miniProgram: value });
+    return value;
+  }), 1000, 'Automator 握手', () => { expired = true; });
+  const c = { port, project, miniProgram: mp };
+  const channel = mp.connection;
+  if (channel && channel.transport) {
+    channel.transport.once('close', () => {
+      c.closed = true;
+      if (conn === c) conn = null;
+    });
+    // Page / Element / MiniProgram 最终都经 Connection.send。
+    const send = channel.send.bind(channel);
+    channel.send = (method, params) => {
+      if (c.closed) return Promise.reject(new Error('Connection closed'));
+      return deadline(send(method, params), timeoutMs, method, () => drop(c));
+    };
+  }
+  try {
+    if (launcher) await mp.checkVersion();
+    if (c.closed) throw new Error('Connection closed');
+    connections++;
+    conn = c;
+    failed = null;
+    return c;
+  } catch (e) { drop(c); throw e; }
+}
+
+async function connect({ port = DEFAULT_PORT, project, force = false } = {}) {
+  if (conn && conn.port === port && conn.project === project) return conn;
+  if (connecting) {
+    if (connecting.port === port && connecting.project === project) return connecting.task;
+    throw new Error('正在连接其他项目');
+  }
+  if (!force && failed && failed.port === port && Date.now() < failed.until) throw failed.error;
+  drop(conn);
+  const task = establish(port, project);
+  connecting = { port, project, task };
+  try { return await task; }
+  catch (e) {
+    const error = new Error('自动化端口 ' + port + ' 不可用，请检查 wx_launch (' + e.message + ')');
+    failed = { port, until: Date.now() + 750, error };
+    throw error;
+  } finally { connecting = null; }
+}
+
+async function getConnection() {
+  const cfg = platform.readConfig();
+  return connect({ project: cfg.project, port: Number(cfg.port) || DEFAULT_PORT });
+}
+
+function closeConnection() {
+  const closed = !!conn;
+  drop(conn);
+  return { closed };
+}
 
 /** 轮询 TCP 端口直到可连（开发者工具就绪需数秒到数十秒） */
 const waitPort = (port, timeoutMs) => new Promise((resolve, reject) => {
@@ -22,51 +104,41 @@ const waitPort = (port, timeoutMs) => new Promise((resolve, reject) => {
     s.once('error', () => {
       s.destroy();
       if (Date.now() - t0 > timeoutMs) {
-        reject(new Error('等待自动化端口 ' + port + ' 超时：确认开发者工具已打开项目，且「设置 → 安全设置 → CLI/HTTP 调用」已开启'));
+        reject(new Error('等待自动化端口 ' + port + ' 超时：确认开发者工具已打开项目，且「设置 → 安全设置 → 服务端口（CLI/HTTP 调用）」已开启（首次开启需在 IDE 界面确认）'));
       } else setTimeout(tick, 500);
     });
   };
   tick();
 });
 
-async function connect({ port = DEFAULT_PORT } = {}) {
-  const mp = await automatorLib.load().connect({ wsEndpoint: 'ws://127.0.0.1:' + port });
-  conn = { miniProgram: mp, port: Number(port) || DEFAULT_PORT };
-  return conn;
-}
-
-/** 取连接：缓存优先（ping pageStack 验证）；未连接返回带指引的错误 */
-async function getConnection() {
-  const cfg = platform.readConfig();
-  const port = Number(cfg.port) || DEFAULT_PORT;
-  if (conn) {
-    try { await conn.miniProgram.pageStack(); return conn; } catch (e) { conn = null; }
-  }
-  try {
-    return await connect({ port });
-  } catch (e) {
-    throw new Error('连不上自动化端口 ' + port + '（' + String(e.message || e).slice(0, 160) + '）。先运行 launch：node cli.js launch --project <小程序项目根>');
-  }
-}
-
 /** launch：启动/复用开发者工具并开自动化端口，等就绪后连接 */
-async function launch({ project, port = DEFAULT_PORT } = {}) {
-  const pr = platform.findProjectRoot(project || platform.readConfig().project);
-  if (!pr) throw new Error('没找到 project.config.json（在本项目根或子目录执行，或用 --project 指定）');
-  const child = platform.spawnCli(['auto', '--project', pr.root, '--auto-port', String(port)]);
-  if (!child) throw new Error('未找到微信开发者工具 CLI：装好开发者工具后运行 `node cli.js init`，或手工在 ~/.wx-devtool/config.json 写 {"cliPath": "<cli 绝对路径>"}');
-  await waitPort(port, 120000);
-  await connect({ port });
-  return { root: pr.root, appid: pr.appid, port: Number(port) };
+async function launch({ project, port } = {}) {
+  const cfg = platform.readConfig();
+  const pr = platform.findProjectRoot(project || cfg.project);
+  if (!pr) throw new Error('找不到 project.config.json');
+  const target = Number(port || cfg.port || DEFAULT_PORT);
+  if (!Number.isInteger(target) || target < 1 || target > 65535) throw new Error('无效的自动化端口');
+  if (pr.root === cfg.project && target === (Number(cfg.port) || DEFAULT_PORT)) {
+    try {
+      await connect({ project: pr.root, port: target, force: true });
+      return { root: pr.root, appid: pr.appid, port: target, autoPort: target,
+        type: 'reuse', openedProjectWindow: false };
+    } catch { /* 尚未绑定自动化，显式请求 fullMode */ }
+  }
+  const info = await platform.ensureAutomation({ project: pr.root, autoPort: target });
+  await waitPort(info.autoPort, 3500);
+  drop(conn);
+  await connect({ project: pr.root, port: info.autoPort, force: true });
+  if (cfg.project !== pr.root || (Number(cfg.port) || DEFAULT_PORT) !== info.autoPort) {
+    platform.writeConfig({ project: pr.root, port: info.autoPort });
+  }
+  return { ...info, root: pr.root, appid: pr.appid, port: info.autoPort };
 }
 
-/** open：只在开发者工具里打开项目（不开自动化端口） */
-function openProject({ project } = {}) {
+async function openProject({ project } = {}) {
   const pr = platform.findProjectRoot(project || platform.readConfig().project);
-  if (!pr) throw new Error('没找到 project.config.json（用 --project 指定）');
-  const child = platform.spawnCli(['open', '--project', pr.root]);
-  if (!child) throw new Error('未找到微信开发者工具 CLI（先运行 node cli.js init）');
-  return { root: pr.root, appid: pr.appid };
+  if (!pr) throw new Error('找不到 project.config.json');
+  return { root: pr.root, appid: pr.appid, ...await platform.openFull(pr.root) };
 }
 
 // ── 逻辑层捕获（console / wx.request）──────────────────────────
@@ -129,6 +201,7 @@ async function readNetwork(mp) {
 }
 
 module.exports = {
-  DEFAULT_PORT, waitPort, connect, getConnection, launch, openProject,
+  stats,
+  DEFAULT_PORT, waitPort, connect, getConnection, launch, openProject, closeConnection,
   ensureCapture, readConsole, readNetwork,
 };

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-__NONCE__'; script-src 'nonce-__NONCE__'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style nonce="__NONCE__">__CSS__</style></head>
+<body>
+<header><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect width="26" height="26" rx="7" fill="#098865"/><path d="M4 14H9L12 7L15 19L18 12H22" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg>
+<strong>小程序调试</strong><span id="route"></span><button id="save-location" title="配置面板、CLI 和 AI 共用的调试文件保存目录">保存位置</button><button id="link">检查连接</button></header>
+<div class="layout"><nav aria-label="工具分组"></nav><main>
+<div id="tools"></div>
+<form><div class="line"><h1></h1><button id="run"></button></div>
+<p id="hint"></p><div id="inputs"></div></form>
+<section><div class="line"><strong>结果</strong><span id="meta" role="status"></span><button hidden id="reveal">定位文件</button><button hidden id="copy">复制 JSON</button></div>
+<div id="output" aria-live="polite"></div></section>
+</main></div>
+<script nonce="__NONCE__">__JS__</script></body></html>

@@ -4,21 +4,34 @@
 // 工具实现全部走 ops.js（与 cli.js 共用同一套执行引擎）
 'use strict';
 const readline = require('readline');
-const ops = require('./ops');
-const devtool = require('./devtool');
+const ops = require('./client');
+const testkit = require('./testkit');
 
 const VERSION = '0.1.0';
 
 const TOOLS = [
   {
     name: 'wx_status',
-    description: '检查微信开发者工具通道：CLI 是否找到、项目根/appid、自动化端口、是否已连通、页面栈。调试类任务开始前先调用这个确认通道。',
+    description: '检查共享保存目录 artifacts 和微信开发者工具通道：CLI 是否找到、项目根/appid、自动化端口、是否已连通、页面栈。调试类任务开始前先调用这个确认通道。',
     inputSchema: { type: 'object', properties: {} },
     run: () => ops.status(),
   },
   {
+    name: 'wx_artifact_settings',
+    description: '查看或修改面板、CLI 与 AI 共用的截图、录屏、快照和测试报告目录。不会移动已有文件。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['get', 'set', 'reset'] },
+        path: { type: 'string', description: 'set 时提供项目外的绝对文件夹路径' },
+      },
+      required: ['action'],
+    },
+    run: a => ops.artifactSettings(a),
+  },
+  {
     name: 'wx_launch',
-    description: '启动/复用微信开发者工具并开启自动化端口（cli auto --project ... --auto-port 9420），等就绪后建立连接。前提：开发者工具已安装、「设置 → 安全设置 → CLI/HTTP 调用」已开启。',
+    description: '请求 fullMode 编辑器窗口，通过 IDE agent-start 复用项目窗口并开启自动化端口，随后连接。普通读取工具不会启动或切换 IDE 窗口。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -26,13 +39,13 @@ const TOOLS = [
         port: { type: 'number', description: '自动化端口，默认 9420' },
       },
     },
-    run: ({ project, port }) => devtool.launch({ project, port: Number(port) || undefined }),
+    run: ({ project, port }) => ops.launch({ project, port: Number(port) || undefined }),
   },
   {
     name: 'wx_open',
     description: '只在开发者工具里打开项目（cli open，不开自动化端口，不建立连接）。',
     inputSchema: { type: 'object', properties: { project: { type: 'string', description: '项目根或子目录' } } },
-    run: ({ project }) => devtool.openProject({ project }),
+    run: ({ project }) => ops.openProject({ project }),
   },
   {
     name: 'wx_pages',
@@ -42,9 +55,9 @@ const TOOLS = [
   },
   {
     name: 'wx_page_data',
-    description: '读当前页 data，可按点路径取子字段（如 "list.0.title"）。',
-    inputSchema: { type: 'object', properties: { path: { type: 'string', description: '点路径（可选）' } } },
-    run: ({ path }) => ops.pageData({ path }),
+    description: '读取当前页面及组件的业务 data、props 和状态。view=raw 或指定 path 时读原始 Page.data。',
+    inputSchema: { type: 'object', properties: { view: { type:'string', enum:['state','raw','full'] }, path: { type: 'string', description: '原始 data 点路径（可选）' } } },
+    run: a => ops.pageData(a),
   },
   {
     name: 'wx_axml',
@@ -54,9 +67,34 @@ const TOOLS = [
   },
   {
     name: 'wx_tap',
-    description: '点击当前页元素（派发真实 tap 事件链，会触发页面业务 handler）。',
-    inputSchema: { type: 'object', properties: { selector: { type: 'string', description: 'WXML 选择器' } }, required: ['selector'] },
-    run: ({ selector }) => ops.tap({ selector }),
+    description: '点击当前页元素（派发真实 tap 事件链，会触发页面业务 handler），并回报点中的目标（类名/文本/矩形/中心点）。'
+      + '两种定位：selector，或 x/y（视口 CSS 像素坐标，用于同一选择器的第 N 个匹配项）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        selector: { type: 'string', description: 'WXML 选择器（与 x/y 二选一）' },
+        x: { type: 'number', description: '视口 CSS 像素 x（坐标模式）' },
+        y: { type: 'number', description: '视口 CSS 像素 y（坐标模式）' },
+        longpress: { type: 'boolean', description: '长按而非点击' },
+        wait: { type: 'number', description: '操作前固定等待秒数（0-10）' },
+        waitForSelector: { type: 'string', description: '操作前等待该选择器出现（推荐）' },
+      },
+    },
+    run: ({ selector, x, y, longpress, wait, waitForSelector }) => ops.tap({ selector, x, y, longpress, wait, waitForSelector }),
+  },
+  {
+    name: 'wx_elements',
+    description: '枚举页面上可点击的元素（对齐支付宝版 domSnapshot）：返回文本/矩形/中心点，center 可直接喂给 wx_tap 的 x/y。'
+      + '官方通道没有"一次拿全 DOM+rect"的接口，因此 limit 默认 8（每个元素 3 次调用，官方限流 60 次/分钟）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        selector: { type: 'string', description: 'CSS 选择器（可逗号分隔多个），默认 button/[class*=btn]/[class*=item]/[class*=tab]' },
+        bindings: { type: 'boolean', description: '仅列出当前页点击目标和绑定依据' },
+        limit: { type: 'number', description: '最多枚举多少个（默认 8）' },
+      },
+    },
+    run: a => ops.elements(a),
   },
   {
     name: 'wx_input',
@@ -102,7 +140,7 @@ const TOOLS = [
   },
   {
     name: 'wx_screenshot',
-    description: '对模拟器截图，保存 PNG（默认 <项目根>/.wx-devtool/shots/），返回文件路径。',
+    description: '对模拟器截图，未指定路径时沿用面板设置，保存 PNG（默认 面板设置的项目保存目录/shots/），返回文件路径。',
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: '保存路径（可选）' } } },
     run: ({ path }) => ops.screenshot({ path }),
   },
@@ -127,7 +165,7 @@ const TOOLS = [
   },
   {
     name: 'wx_network',
-    description: '读取逻辑层网络请求记录（包装 wx.request，首次调用自动注入；含 url/method/status/响应体前 2KB）。',
+    description: '优先读取模拟器历史请求和响应，历史不可用时回退逻辑层实时监听。',
     inputSchema: { type: 'object', properties: {} },
     run: () => ops.networkRead(),
   },
@@ -143,6 +181,181 @@ const TOOLS = [
       },
     },
     run: ({ url, mode, delta }) => ops.nav({ url, mode, delta }),
+  },
+  {
+    name: 'wx_reload',
+    description: '重载当前页：不带 url 时对当前 route 走 redirectTo（保页面栈）；带 url 时跳到该路由（须以 / 开头，缺了会自动补）。',
+    inputSchema: { type: 'object', properties: { url: { type: 'string', description: '目标路由（可选）' } } },
+    run: ({ url }) => ops.reload({ url }),
+  },
+  {
+    name: 'wx_device',
+    description: '设备/系统信息（对齐 systemInfo）：品牌、型号、平台、系统版本、SDK 版本、窗口尺寸、像素比等。',
+    inputSchema: { type: 'object', properties: {} },
+    run: () => ops.device(),
+  },
+  {
+    name: 'wx_app',
+    description: '应用实例数据：默认取 getApp().globalData，可传点路径取子字段（如 "userInfo.uid"）。',
+    inputSchema: { type: 'object', properties: { path: { type: 'string', description: '点路径（可选）' } } },
+    run: ({ path }) => ops.app({ path }),
+  },
+  {
+    name: 'wx_page_inspect',
+    description: '读取当前页面结构、页面 data、页面实例挂载字段和方法。结构来源是渲染层 WXML，实例来源是当前 Page，不依赖 Taro。',
+    inputSchema: { type: 'object', properties: {
+      part: { type: 'string', enum: ['all', 'structure', 'methods', 'instance', 'data'] },
+      path: { type: 'string', description: 'instance 相对 Page，data 相对 Page.data' },
+      structure: { type: 'boolean', description: 'all 模式是否包含 WXML' },
+      selector: { type: 'string', description: '限定 WXML 子树' },
+    } },
+    run: a => ops.pageInspect(a),
+  },
+  {
+    name: 'wx_global_data',
+    description: '读取全局 App 实例、globalData、App 挂载字段和方法。globalData 不存在时明确返回 undefined 类型。',
+    inputSchema: { type: 'object', properties: { only: { type: 'boolean', description: '仅读 globalData' }, path: { type: 'string', description: '可选路径，如 userInfo.uid' } } },
+    run: a => ops.globalData(a),
+  },
+  {
+    name: 'wx_store',
+    description: '读取框架无关的状态 store。默认扫描 App/Page 上包含 store、redux、mobx、pinia、zustand、vuex、model 的字段，也可传运行时表达式。',
+    inputSchema: { type: 'object', properties: { path: { type: 'string' }, expression: { type: 'string', description: '可选表达式，如 getApp().$app.store 或 getApp().store' } } },
+    run: a => ops.store(a),
+  },
+  {
+    name: 'wx_component',
+    description: '读自定义组件：按选择器定位，取组件 data（可传点路径）或某个 property（prop 参数）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        selector: { type: 'string', description: '组件选择器' },
+        path: { type: 'string', description: 'data 点路径（可选）' },
+        prop: { type: 'string', description: '要读的属性名（可选；给了就读 property）' },
+      },
+      required: ['selector'],
+    },
+    run: ({ selector, path, prop }) => ops.component({ selector, path, prop }),
+  },
+  {
+    name: 'wx_component_call',
+    description: '调自定义组件的方法（selector 定位 + method + args 数组），返回方法返回值。',
+    inputSchema: {
+      type: 'object',
+      properties: { selector: { type: 'string' }, method: { type: 'string' }, args: { type: 'array' } },
+      required: ['selector', 'method'],
+    },
+    run: ({ selector, method, args }) => ops.componentCall({ selector, method, args }),
+  },
+  {
+    name: 'wx_storage_snapshot',
+    description: 'Storage 快照/恢复：dump 把全部 key 落成 JSON（默认 面板设置的项目保存目录/storage/）；restore 写回（prune=true 时清掉快照里没有的 key）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['dump', 'restore'] },
+        file: { type: 'string', description: 'restore 时的快照路径；dump 时可指定输出路径' },
+        prune: { type: 'boolean', description: 'restore 时是否清掉快照外的 key（默认否）' },
+      },
+      required: ['action'],
+    },
+    run: (a) => ops.storageSnapshot(a),
+  },
+  {
+    name: 'wx_shot_diff',
+    description: '截图比对：两张同尺寸 PNG 逐像素比对，返回差异比例、差异边界框，可用 out 落到差异图（差异点标红）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        before: { type: 'string', description: '基准图路径' },
+        after: { type: 'string', description: '对比图路径' },
+        out: { type: 'string', description: '差异图输出路径（可选）' },
+        threshold: { type: 'number', description: '单通道差值阈值（0-1，默认 0.1）' },
+      },
+      required: ['before', 'after'],
+    },
+    run: (a) => ops.shotDiff(a),
+  },
+  {
+    name: 'wx_mock_request',
+    description: '请求级 mock（对齐支付宝面板的 Mock tab）：按 URL 子串 + 方法匹配拦截 wx.request 返回 canned 响应（可设延迟）。action=set 下发规则 / list 读当前规则 / clear 清空。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['set', 'list', 'clear'] },
+        rules: { type: 'array', description: '规则数组：[{match, method, data, statusCode, delay, enabled}]' },
+      },
+      required: ['action'],
+    },
+    run: (a) => ops.mockRequest(a),
+  },
+  {
+    name: 'wx_perf',
+    description: '性能数据：wx.getPerformance 的 entries（可按 type 过滤，如 navigation/render/script；基础库不支持时如实返回 available:false），附带 systemInfo。',
+    inputSchema: { type: 'object', properties: { type: { type: 'string', description: 'entry 类型过滤（可选）' } } },
+    run: ({ type }) => ops.perf({ type }),
+  },
+  {
+    name: 'wx_processes',
+    description: 'IDE 进程列表（pid + 名称）：排查卡死、多开、残留进程时用。',
+    inputSchema: { type: 'object', properties: {} },
+    run: () => ops.processes(),
+  },
+  {
+    name: 'wx_services',
+    description: 'IDE 通道信息：CLI 端口文件（.cli）、服务端口状态（.ide-status，On=已开）、用户目录、安装目录、自动化端口。',
+    inputSchema: { type: 'object', properties: {} },
+    run: () => ops.services(),
+  },
+  {
+    name: 'wx_remotelog',
+    description: '读 IDE 原生日志尾部（WeappLog 最新一份）+ 逻辑层 console 捕获；未连上自动化端口时仍能读 IDE 日志。',
+    inputSchema: { type: 'object', properties: { lines: { type: 'number', description: '日志行数，默认 40' } } },
+    run: ({ lines }) => ops.remotelog({ lines }),
+  },
+  {
+    name: 'wx_plugin_call',
+    description: '调小程序插件的方法（pluginId + method + args）：走 automator 的 callPluginWxMethod，需项目已声明该插件。',
+    inputSchema: {
+      type: 'object',
+      properties: { pluginId: { type: 'string' }, method: { type: 'string' }, args: { type: 'array' } },
+      required: ['pluginId', 'method'],
+    },
+    run: ({ pluginId, method, args }) => ops.pluginCall({ pluginId, method, args }),
+  },
+  {
+    name: 'wx_test',
+    description: '执行多步小程序自动化流程并产出 HTML 报告。步骤支持点击、页面等待/断言、导航、日志/网络采集、截图与录屏。每步返回耗时和通过状态。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: '测试名称' },
+        steps: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 100,
+          items: { type: 'object', required: ['op'], properties: { op: { type: 'string' } }, additionalProperties: true },
+        },
+      },
+      required: ['steps'],
+    },
+    run: ({ name, steps }) => testkit.run({ name: name || 'Codex automation', steps }),
+  },
+  {
+    name: 'wx_record',
+    description: '默认只录模拟器手机画面，scope=window 时录制完整工具窗口：start 用 ffmpeg 抓窗、stop 收尾落 mp4、status 查状态；文件在 面板设置的项目保存目录/rec/。',
+    inputSchema: {
+      type: 'object',
+      properties: { scope: { type:'string',enum:['sim','window'],default:'sim' }, action: { type: 'string', enum: ['start', 'stop', 'status'] }, out: { type: 'string' }, fps: { type: 'number' } },
+      required: ['action'],
+    },
+    run: (a) => ops.record(a),
+  },
+  {
+    name: 'wx_rdebug',
+    description: '真机调试（对齐支付宝版 rdebug_*）：start 走官方 automation_viewport_action(remote) 进入真机调试、stop 用 close 退出；扫码/授权在 IDE 界面完成（需实机验证）。',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['start', 'stop', 'status'] } }, required: ['action'] },
+    run: (a) => ops.rdebug(a),
   },
 ];
 

@@ -1,0 +1,24 @@
+{
+  "name": "wechat-miniapp-devkit-market",
+  "description": "微信小程序开发插件市场（自市场清单）：Claude Code 从 GitHub 直装 wechat-miniapp-devkit。",
+  "owner": {
+    "name": "Frontend AI Team"
+  },
+  "plugins": [
+    {
+      "name": "wechat-miniapp-devkit",
+      "source": "./plugin",
+      "version": "0.1.0",
+      "displayName": "WeChat Miniapp Devkit",
+      "description": "WeChat DevTools runtime debugging (wx-devtool MCP: pages/elements/eval/screenshot/mock/storage/console/network) + CLI",
+      "category": "developer-tools",
+      "keywords": [
+        "wechat",
+        "miniapp",
+        "wx-devtool",
+        "debug",
+        "claude-code"
+      ]
+    }
+  ]
+}

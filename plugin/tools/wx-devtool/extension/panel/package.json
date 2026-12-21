@@ -1,0 +1,36 @@
+{
+  "name": "wx-devtool-panel",
+  "displayName": "工具面板 (wx-devtool)",
+  "description": "微信开发者工具调试面板：通道/页面/元素/逻辑层/取证（console·网络·Storage·截图）/Mock。不开埋点相关页签。",
+  "publisher": "wechat-miniapp-devkit",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.46.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:wxdevtool.showPanel",
+    "onCommand:wxdevtool.refresh",
+    "onCommand:wxdevtool.dump"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "wxdevtool.showPanel",
+        "title": "工具面板：显示"
+      },
+      {
+        "command": "wxdevtool.refresh",
+        "title": "工具面板：刷新数据"
+      },
+      {
+        "command": "wxdevtool.dump",
+        "title": "工具面板：导出当前数据"
+      }
+    ]
+  },
+  "main": "./extension.js"
+}

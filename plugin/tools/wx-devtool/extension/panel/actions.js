@@ -1,0 +1,50 @@
+'use strict';
+// [参数名，字段标题，占位提示，值格式，必填]
+const path = ['path', '字段路径', '留空读取全部，例如 user.items[0].name'];
+const selector = ['selector', 'WXML 选择器', '例如 #submit 或 .card', 'text', true];
+const project = ['project', '项目目录', '默认使用已配置的小程序目录'];
+const method = ['method', '微信 API 名称', '例如 getLocation', 'text', true];
+const key = ['key', '缓存键名', '例如 theme', 'text', true];
+const tools = [];
+function group(group) {
+  return (id, label, hint, method, args = {}, fields = [], write = false) =>
+    tools.push({ group, id, label, hint, method, args, fields, write });
+}
+const page = group('页面检查');
+page('pages', '页面栈', '查看页面打开顺序、路由和跳转参数，最后一项是当前页。', 'pages');
+page('structure', '页面结构', '读取实际渲染的 WXML。指定选择器可只查看一个子树。', 'pageInspect', { part: 'structure' }, [selector.slice(0, 3)]);
+page('data', '页面数据', '实时显示页面和组件的 data、props 及最近一次变化。长数组默认预览前 5 条，可展开。没有原始变量名的状态按 Hook 序号展示。', 'pageData', {view:'state'});
+page('instance', '实例字段', '检查挂在 Page 上的变量。可输入 options 或 $vm.$data。', 'pageInspect', { part: 'instance' }, [path]);
+page('methods', '方法与生命周期', '只列出页面方法名称，不调用这些方法。', 'pageInspect', { part: 'methods' });
+page('axml', '元素位置', '查询匹配节点的文本、尺寸和坐标。', 'axml', {}, [selector]);
+const app = group('应用状态');
+app('global', '全局数据', '读取 getApp().globalData。字段不存在时会明确提示。', 'globalData', { only: true }, [path]);
+app('store', '状态库 Store', '查找应用和页面公开的状态库，显示来源和当前值。', 'store', {}, [path]);
+app('storage', '缓存列表', '点击缓存键查看实时内容，再点收起。', 'storage', { action: 'list' });
+app('get', '缓存内容', '按键名读取一条本地缓存。', 'storage', { action: 'get' }, [key]);
+const log = group('日志与取证');
+log('console', '控制台', '读取最近的日志。首次读取将启用逻辑层采集。', 'consoleRead', {}, [['lines','日志条数','默认 50','number']]);
+log('network', '网络请求', '自动补录 IDE 返回的请求。按资源类型、方法筛选，点击查看详情。', 'networkRead');
+log('shot', '模拟器截图', '截取当前模拟器并保存为 PNG。', 'screenshot');
+log('record', '录制状态', '查看是否正在录屏以及文件位置。', 'record');
+log('start', '开始录屏', '系统录制手机画面。自动检查窗口和区域，录制时请不要最小化或调整布局。', 'record', { action: 'start', scope: 'sim' }, [], true);
+log('stop', '结束录屏', '停止录制并保存视频。', 'record', { action: 'stop' }, [], true);
+const op = group('交互与调试');
+op('tap', '点击元素', '选择下方目标后点击右上角执行。模板候选可能只绑定了公共代理。', 'tap', {}, [selector], true);
+op('input', '输入文本', '修改目标输入框内容。', 'input', {}, [selector, ['value','输入内容','输入文字','text',true]], true);
+op('scroll', '滚动页面', '将当前页面滚动到指定位置。', 'scroll', {}, [['y','纵向位置（px）','0','number',true]], true);
+op('set', '修改页面数据', '调用当前页 setData 并触发重新渲染。', 'setData', {}, [['data','更新内容','{"count":1}','json',true]], true);
+op('eval', '运行表达式', '在逻辑层执行表达式，可能改变小程序状态。', 'evaluate', { safe: true }, [['code','JavaScript 表达式','getApp().globalData','code',true]], true);
+op('save', '写入缓存', '覆盖指定的本地缓存。', 'storage', {action:'set'}, [key,['value','值','"dark"','json',true]], true);
+op('remove', '删除缓存', '删除指定的本地缓存。', 'storage', {action:'remove'}, [key], true);
+const mock = group('模拟接口');
+mock('rules','请求规则','检查当前生效的请求模拟规则。','mockRequest');
+mock('apply','应用规则','替换当前会话的请求模拟规则。','mockRequest',{action:'set'},[['rules','规则数组','[{"match":"/api","data":{}}]','json',true]],true);
+mock('clear','清空规则','取消当前请求模拟。','mockRequest',{action:'clear'},[],true);
+mock('mock','模拟 API','替换一个微信 API 的返回值。','mock',{},[method,['result','模拟结果','{}','json',true]],true);
+mock('unmock','恢复 API','恢复指定微信 API 的真实调用。','unmock',{},[method],true);
+const connection = group('连接管理');
+connection('status','连接概览','检查项目与 Automator 连接。未连接时可选择「连接项目」。','status');
+connection('launch','连接项目','优先复用当前连接。必要时请求完整编辑器窗口并绑定自动化端口。','launch',{},[project],true);
+connection('open','打开项目','使用完整编辑器窗口打开项目。','openProject',{},[project],true);
+module.exports = tools;

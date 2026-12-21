@@ -26,9 +26,9 @@ args = ["E:/myGithub/wechat_miniapp_dev_plugin/plugin/tools/wx-devtool/scripts/s
 ## 验证
 
 1. `codex mcp list` —— 应能看到 `wx-devtool`
-2. 在 codex 会话里让 agent 调用 `wx_status`，应返回通道体检结果（CLI 未装时如实报「未找到 CLI」）
+2. 在 codex 会话里调用 `wx_status`；流程验证直接用 `wx_test` 传入 `name` 和 `steps`
 
-> ⏳ 本机 Codex 验证待 key/token 就绪后进行（2026-12-15 记录）。
+> MCP 已注册为用户级 `wx-devtool` 服务；页面操作须使用正常 `fullMode` 项目窗口。
 
 ## 注意事项
 
