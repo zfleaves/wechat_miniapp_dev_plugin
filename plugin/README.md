@@ -4,6 +4,9 @@ Windows 面板「页面数据」每秒读取业务 data、props 和组件状态�
 
 微信开发者工具的 AI 运行时调试插件：`wx-devtool` MCP（40 个工具）+ 等价 CLI + `wx-devtool` skill。
 
+Skill 位于 \`skills/wx-devtool/SKILL.md\`。Claude Code 按根目录 \`skills/\` 自动发现，
+ZCode 通过 \`.zcode-plugin/plugin.json\` 的 \`skills\` 映射发现。
+
 ## 安装（Claude Code）
 
 ```bash

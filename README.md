@@ -16,6 +16,8 @@ ZCode / Claude Code / CodeBuddy / Codex 通用。
 
 Windows 已实测共享连接、空闲回收和页面检查。新版[调试面板](plugin/tools/wx-devtool/extension/panel/README.md)按需读取，编辑器已回传页面加载状态，macOS 待验证。性能数据见 [PROGRESS.md](PROGRESS.md)。
 
+Skill：\`plugin/skills/wx-devtool/SKILL.md\`，Claude Code、ZCode 和 CodeBuddy 共用
+
 ## 文件保存位置
 
 在「小程序调试」顶部点击「保存位置」选择项目外的文件夹，右键可恢复默认。面板、AI 和 CLI 共用同一设置。截图、录屏、Storage 快照、测试报告分别存到所选目录下的 `<项目标识>/shots`、`rec`、`storage` 和 `tests`。默认根目录为 `~/.wx-devtool/artifacts`。单次指定文件路径优先，已有文件不移动。
