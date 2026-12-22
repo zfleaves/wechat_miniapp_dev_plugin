@@ -8,7 +8,7 @@
     {
       "name": "wechat-miniapp-devkit",
       "source": "./plugin",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "displayName": "WeChat Miniapp Devkit",
       "description": "WeChat DevTools runtime debugging (wx-devtool MCP: pages/elements/eval/screenshot/mock/storage/console/network) + CLI",
       "category": "developer-tools",

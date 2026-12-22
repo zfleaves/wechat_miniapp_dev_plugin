@@ -7,10 +7,10 @@ description: 微信开发者工具运行时调试（wx-devtool MCP 40 个工具 
 
 这份 Skill 是插件的公共使用说明，所有支持 Skill 的宿主共用同一份文件：
 
-- Claude Code 从插件根目录的 \`skills/\` 自动发现
-- ZCode 通过 \`.zcode-plugin/plugin.json\` 的 \`"skills": "./skills"\` 映射发现
-- CodeBuddy 随插件根目录的 \`skills/\` 一起加载，MCP 由 \`.codebuddy-plugin/plugin.json\` 注册
-- Codex 没有插件 Skill 机制，使用仓库根 \`AGENTS.md\` 和用户级 MCP 配置
+- Claude Code 从插件根目录的 `skills/` 自动发现
+- ZCode 通过 `.zcode-plugin/plugin.json` 的 `"skills": "./skills"` 映射发现
+- CodeBuddy 随插件根目录的 `skills/` 一起加载，MCP 由 `.codebuddy-plugin/plugin.json` 注册
+- Codex 没有插件 Skill 机制，使用仓库根 `AGENTS.md` 和用户级 MCP 配置
 
 不要为不同宿主复制多份 wx-devtool Skill。功能、工具名称和前置条件应只维护在这份文件中。
 

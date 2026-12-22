@@ -1,0 +1,19 @@
+{
+    "description":  "微信小程序调试插件本地市场，供 CodeBuddy / WorkBuddy 导入插件仓库时使用。",
+    "name":  "wechat-miniapp-devkit-market",
+    "owner":  {
+                  "name":  "Frontend AI Team"
+              },
+    "plugins":  [
+                    {
+                        "description":  "微信开发者工具运行时调试、自动化测试与多宿主 Skills",
+                        "name":  "wechat-miniapp-devkit",
+                        "source":  {
+                                       "path":  "plugin",
+                                       "source":  "directory"
+                                   },
+                        "displayName":  "WeChat Miniapp Devkit",
+                        "version":  "0.2.0"
+                    }
+                ]
+}

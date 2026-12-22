@@ -1,6 +1,6 @@
 {
   "name": "wechat-miniapp-devkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "微信小程序开发工具（wechat-miniapp-devkit）：微信开发者工具运行时调试（wx-devtool MCP）、自动化测试与知识库",
   "author": { "name": "Frontend AI Team" },
   "mcpServers": "./.mcp.json"

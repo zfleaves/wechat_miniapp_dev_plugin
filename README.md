@@ -6,8 +6,8 @@ Windows 面板「页面数据」每秒读取业务 data、props 和组件状态�
 把「运行时调试」装进 AI —— 页面/元素/求值/截图/mock/Storage/console/网络，一套 MCP 工具 + CLI，
 ZCode / Claude Code / CodeBuddy / Codex 通用。
 
-- 插件名：`wechat-miniapp-devkit`（当前版本 0.1.0）
-- 能力：`wx-devtool` MCP（**40 个工具**）+ 等价 CLI + `wx-devtool` skill + 知识库
+- 插件名：`wechat-miniapp-devkit`（当前版本 0.2.0）
+- 能力：`wx-devtool` MCP（**40 个工具**）+ 等价 CLI + 9 个任务型 Skill + 知识库
   —— 按需求**不含埋点能力**（支付宝埋点 / 公司埋点两类工具不在本插件范围）
 - 详细文档：[plugin/README.md](plugin/README.md)（架构与模块职责）、[plugin/docs/index.md](plugin/docs/index.md)（知识库入口）
 - AI agent 守则：[AGENTS.md](AGENTS.md)（**Codex 也读这份**）
@@ -16,7 +16,7 @@ ZCode / Claude Code / CodeBuddy / Codex 通用。
 
 Windows 已实测共享连接、空闲回收和页面检查。新版[调试面板](plugin/tools/wx-devtool/extension/panel/README.md)按需读取，编辑器已回传页面加载状态，macOS 待验证。性能数据见 [PROGRESS.md](PROGRESS.md)。
 
-Skill：\`plugin/skills/wx-devtool/SKILL.md\`，Claude Code、ZCode 和 CodeBuddy 共用
+Skill：`plugin/skills/wx-devtool/SKILL.md`，Claude Code、ZCode 和 CodeBuddy 共用
 
 ## 文件保存位置
 
@@ -65,18 +65,15 @@ claude plugin install wechat-miniapp-devkit@wechat-miniapp-devkit-market
 ### ZCode
 
 克隆本仓库后，在 ZCode 中打开仓库根目录。ZCode 会读取根目录的
-\`.zcode-plugin/plugin.json\` 并加载 wx-devtool MCP。
+`.zcode-plugin/plugin.json` 并加载 wx-devtool MCP。
 
-### CodeBuddy
+### CodeBuddy / WorkBuddy
 
-克隆本仓库后，在 CodeBuddy 中打开仓库根目录。CodeBuddy 会读取
-\`.codebuddy-plugin/plugin.json\`，该清单通过同目录的 \`.mcp.json\` 注册 MCP 服务。
+从仓库根目录导入 .codebuddy-plugin/marketplace.json，再安装 wechat-miniapp-devkit。
+插件通过 .mcp.json 注册 MCP，skills 目录提供 9 个任务型 Skill。
 
-### WorkBuddy
-
-仓库目前没有 WorkBuddy 专用插件清单。若当前版本支持标准 MCP stdio 配置，
-可注册 \`plugin/tools/wx-devtool/scripts/server.js\`。具体配置入口和字段名取决于
-WorkBuddy 客户端版本，仓库尚未在 WorkBuddy 中现场验证。
+WorkBuddy 市场管理存在已知问题，市场切换或刷新后自定义市场可能消失，
+git-subdir 也可能未检出文件。WorkBuddy 安装和升级行为仍需现场确认。
 
 ## 本地试用（不依赖 MCP）
 
@@ -90,7 +87,7 @@ node plugin/tools/wx-devtool/scripts/cli.js launch --project <你的小程序项
 
 ## 状态
 
-- v0.1.0 代码就绪；**已在装有微信开发者工具的机器上活体实测**（IDE 2.02.2612112）
+- v0.2.0 代码就绪；**已在装有微信开发者工具的机器上活体实测**（IDE 2.02.2612112）
 - 已实测：MCP 层冒烟、Claude Code 加载与真实会话调用、正常窗口官方通道下的点击/跳转/求值/console/网络/截图、
   自动化测试步骤脚本（`test demo` → HTML 报告）；工具面板（VS Code 扩展）**已按用户要求移除**
 - 测试矩阵与待办见 [PROGRESS.md](PROGRESS.md)

@@ -4,7 +4,13 @@ Windows 面板「页面数据」每秒读取业务 data、props 和组件状态�
 
 ## Unreleased
 
-- 修复 Skill 兼容层：补充 ZCode 的 \`"skills": "./skills"\` 映射，Claude Code、ZCode 与 CodeBuddy 共用 \`skills/wx-devtool/SKILL.md\`。
+## 0.2.0（2026-12-22）—— 按任务拆分 Skills 并加入插件市场
+
+- 新增连接、页面检查、页面交互、状态与 Mock、运行时取证、自动化测试、录屏和市场发布 Skill。
+- 增加 ZCode / Claude 团队市场目录与 CodeBuddy / WorkBuddy 本地市场清单。
+- 更新多宿主安装说明和 Skill 目录索引。
+
+- 修复 Skill 兼容层：补充 ZCode 的 `"skills": "./skills"` 映射，Claude Code、ZCode 与 CodeBuddy 共用 `skills/wx-devtool/SKILL.md`。
 
 - 2026-12-21 实测 Windows 默认模拟器录屏已切换到 WGC + FFmpeg，按开发者工具进程、标题和 HWND 绑定，使用去除隐形边框后的坐标。共享服务实录 11.6 秒，15 fps，362×782，174 帧，8 次采样均在后台最大化，12 处抽帧可见 WGC 1 至 4。另一次前后台切换实录 371 帧。最小化会提前中断，完整窗口录制仍走原路径。其他 DPI 与布局待验证。
 

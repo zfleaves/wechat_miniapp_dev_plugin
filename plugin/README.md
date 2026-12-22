@@ -4,8 +4,8 @@ Windows 面板「页面数据」每秒读取业务 data、props 和组件状态�
 
 微信开发者工具的 AI 运行时调试插件：`wx-devtool` MCP（40 个工具）+ 等价 CLI + `wx-devtool` skill。
 
-Skill 位于 \`skills/wx-devtool/SKILL.md\`。Claude Code 按根目录 \`skills/\` 自动发现，
-ZCode 通过 \`.zcode-plugin/plugin.json\` 的 \`skills\` 映射发现。
+Skill 位于 `skills/wx-devtool/SKILL.md`。Claude Code 按根目录 `skills/` 自动发现，
+ZCode 通过 `.zcode-plugin/plugin.json` 的 `skills` 映射发现。
 
 ## 安装（Claude Code）
 
@@ -127,3 +127,17 @@ node plugin/tools/wx-devtool/scripts/cli.js test demo              # 跑内置�
 
 
 当前 Windows 实测已验证完整 Page.data、模拟器网络历史及截图不触发重编译。进入「交互与调试 → 点击元素」可直接选择目标，也可用 `wx_elements` 的 `bindings=true` 或 CLI `elements --bindings`。模板和样式候选可能没有独立点击处理函数。默认调试文件位于 `~/.wx-devtool/artifacts/<项目标识>/`，显式输出到项目内仍可能引起重编译。
+
+## Skill 目录（9 个）（9 个）
+
+| Skill | 用途 |
+|---|---|
+| wx-devtool | 调试工具总入口与工具索引 |
+| wx-connect | IDE 连接与通道诊断 |
+| wx-page-debug | 页面栈、data、WXML 与组件检查 |
+| wx-interaction | 模拟器点击、输入、滚动与导航 |
+| wx-state-mock | 逻辑层、Mock、Storage 与状态夹具 |
+| wx-observability | 截图、console、网络和性能取证 |
+| wx-test | 自动化步骤、断言与 HTML 报告 |
+| wx-record | Windows WGC / macOS 截图取帧 |
+| wx-market-release | 清单同步、市场登记与版本发布 |
