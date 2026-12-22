@@ -58,6 +58,24 @@ claude plugin install wechat-miniapp-devkit@wechat-miniapp-devkit-market
 
 细节与替代方式（分两步安装 / 按会话 `--plugin-dir` 加载 / 本地与 GitHub 市场互斥）见 [plugin/README.md](plugin/README.md)。
 
+## 安装（ZCode / CodeBuddy / WorkBuddy）
+
+### ZCode
+
+克隆本仓库后，在 ZCode 中打开仓库根目录。ZCode 会读取根目录的
+\`.zcode-plugin/plugin.json\` 并加载 wx-devtool MCP。
+
+### CodeBuddy
+
+克隆本仓库后，在 CodeBuddy 中打开仓库根目录。CodeBuddy 会读取
+\`.codebuddy-plugin/plugin.json\`，该清单通过同目录的 \`.mcp.json\` 注册 MCP 服务。
+
+### WorkBuddy
+
+仓库目前没有 WorkBuddy 专用插件清单。若当前版本支持标准 MCP stdio 配置，
+可注册 \`plugin/tools/wx-devtool/scripts/server.js\`。具体配置入口和字段名取决于
+WorkBuddy 客户端版本，仓库尚未在 WorkBuddy 中现场验证。
+
 ## 本地试用（不依赖 MCP）
 
 ```bash
